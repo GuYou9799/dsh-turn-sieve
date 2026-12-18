@@ -8,8 +8,11 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const exists = (file) => fs.existsSync(path.join(root, file));
 const sizeOf = (file) => fs.statSync(path.join(root, file)).size;
 const README = 'README.md';
+const README_EN = 'README.en.md';
 const manifest = JSON.parse(read('package.json'));
-const readme = read(README);
+const readmeZh = read(README);
+const readmeEn = read(README_EN);
+const readme = [readmeZh, readmeEn].join('\n');
 const locales = {
   en: JSON.parse(read('locale/en.json')),
   zh: JSON.parse(read('locale/zh.json')),
@@ -98,39 +101,47 @@ test('both locales share one text-free preview illustration', () => {
   assert.ok(svg.includes('fill-opacity') && svg.includes('#3f7dfa'), 'translucent neutrals plus one accent readable on both themes');
 });
 
-test('one README carries the Chinese body followed directly by the English body', () => {
-  assert.ok(readme.startsWith('# dsh-turn-sieve · 回合筛\n'), 'the package title opens the only README');
-  assert.ok(!exists('README.en.md'), 'the retired separate English README is not shipped');
-  assert.ok(!manifest.files.includes('README.en.md'), 'the npm manifest does not package a second README');
-  assert.ok(!/\[(?:中文|English) README\]\(README\.(?:en\.)?md\)/.test(readme), 'no language switch links');
-  assert.ok(!/\*\*(?:中文|English|简体中文)\*\*\s*\|/.test(readme), 'no language-pair tag under the title');
-  assert.equal(readme.match(/^# dsh-turn-sieve/gm)?.length, 1, 'one product title, not one title per language');
+test('each language README has its own title, badges and a clickable two-way language pair', () => {
+  const zhSwitch = '**简体中文** | [English](README.en.md)';
+  const enSwitch = '[简体中文](README.md) | **English**';
+  assert.ok(readmeZh.startsWith('# dsh-turn-sieve · 回合筛\n'), 'the Chinese title opens README.md');
+  assert.ok(readmeEn.startsWith('# dsh-turn-sieve · Turn Sieve\n'), 'the English title opens README.en.md');
+  assert.ok(exists(README_EN), 'the English README is shipped');
+  assert.ok(manifest.files.includes(README_EN), 'the npm manifest packages both READMEs');
+  assert.equal(readmeZh.split(zhSwitch).length - 1, 1, 'Chinese README marks Chinese active and links to English');
+  assert.equal(readmeEn.split(enSwitch).length - 1, 1, 'English README links to Chinese and marks English active');
+  assert.equal(readmeZh.match(/^# dsh-turn-sieve/gm)?.length, 1, 'only the Chinese product title appears in README.md');
+  assert.equal(readmeEn.match(/^# dsh-turn-sieve/gm)?.length, 1, 'only the English product title appears in README.en.md');
 
-  const zhAt = readme.indexOf('## 安装');
-  const enAt = readme.indexOf('## Installation');
-  assert.ok(zhAt > 0 && enAt > zhAt, 'Chinese body comes first, then English');
-  const zhPart = readme.slice(zhAt, enAt);
-  const enPart = readme.slice(enAt);
+  const zhAt = readmeZh.indexOf('## 安装');
+  const enAt = readmeEn.indexOf('## Installation');
+  assert.ok(zhAt > 0 && readmeZh.slice(0, zhAt).includes(zhSwitch), 'Chinese switcher sits above the Chinese body');
+  assert.ok(enAt > 0 && readmeEn.slice(0, enAt).includes(enSwitch), 'English switcher sits above the English body');
+  assert.ok(readmeEn.slice(0, enAt).trimEnd().endsWith(enSwitch), 'the English switcher is the last line before Installation');
+  assert.ok(!readmeZh.includes('## Installation'), 'README.md contains only the Chinese body');
+  assert.ok(!readmeEn.includes('## 安装'), 'README.en.md contains only the English body');
+
+  const zhPart = readmeZh.slice(zhAt);
+  const enPart = readmeEn.slice(enAt);
   assert.ok(zhPart.length > 12000, 'Chinese body is complete');
   assert.ok(enPart.length > 25000, 'English body is complete, not a stub');
   ordered(zhPart, ['## 安装', '## 使用', '## 两种模式', '## 撤销', '## 安全边界', '## 工作原理', '## Agent 工具', '## 外观与特效', '## 限制', '## 更新记录', '## 开发', '## 作者的话', '## 反馈', '## License']);
   ordered(enPart, ['## Installation', '## Usage', '## The two modes', '## Undo', '## Safety boundaries', '## How it works', '## Agent tool', '## Appearance and effects', '## Limitations', '## Changelog', '## Development', '## A note from the author', '## Feedback', '## License']);
 
   const closing = 'MIT © 2026 Gu You';
-  const zhCloseAt = readme.indexOf(closing, zhAt);
-  assert.ok(zhCloseAt > zhAt && zhCloseAt < enAt, 'Chinese License closes the Chinese body');
-  assert.equal(readme.slice(zhCloseAt + closing.length, enAt).trim(), '', 'English begins immediately after the Chinese body, without a heading or label in between');
-  assert.ok(!/^#{1,6}\s*(?:\*\*)?(?:中文|English|简体中文|Chinese)(?:\*\*)?\s*$/m.test(readme), 'no language heading');
+  assert.ok(zhPart.trimEnd().endsWith(closing), 'Chinese License closes README.md');
+  assert.ok(enPart.trimEnd().endsWith(closing), 'English License closes README.en.md');
 });
 
-test('the single README documents the format-v4 marker coordinates', () => {
+test('both READMEs document the format-v4 marker coordinates', () => {
   assert.ok(!/step: 0,/.test(readme), 'no stale step: 0 sample');
-  assert.equal(readme.split('step: index + 1').length - 1, 2, 'both language bodies document the positive step');
+  assert.equal(readmeZh.split('step: index + 1').length - 1, 1, 'Chinese README documents the positive step');
+  assert.equal(readmeEn.split('step: index + 1').length - 1, 1, 'English README documents the positive step');
 });
 
-test('the manifest packages the docs and the bilingual README', () => {
+test('the manifest packages the docs and both language READMEs', () => {
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
-  for (const entry of ['lib', 'locale', 'docs', 'scripts', 'cordis.patch.yml', README, 'LICENSE']) {
+  for (const entry of ['lib', 'locale', 'docs', 'scripts', 'cordis.patch.yml', README, README_EN, 'LICENSE']) {
     assert.ok(manifest.files.includes(entry), `files lists ${entry}`);
     assert.ok(exists(entry), `${entry} exists on disk`);
   }
@@ -208,7 +219,7 @@ test('both language bodies end with an author note and a separate feedback secti
 });
 
 test('nothing published names the visual reference', () => {
-  for (const file of ['package.json', 'locale/zh.json', 'locale/en.json', README, 'docs/DETAIL.md', 'docs/DETAIL.zh.md']) {
+  for (const file of ['package.json', 'locale/zh.json', 'locale/en.json', README, README_EN, 'docs/DETAIL.md', 'docs/DETAIL.zh.md']) {
     assert.ok(!/dsh-our-free-model|Ebony-Vinyl|ofm_|free-model/i.test(read(file)), `${file}: keeps the reference private`);
   }
   for (const file of ['package.json', 'locale/zh.json', 'locale/en.json', 'docs/DETAIL.md', 'docs/DETAIL.zh.md']) {
@@ -229,9 +240,11 @@ test('the README carries CI, npm, download, GitHub, licence, host, market and co
     /img\.shields\.io\/github\/stars\/GuYou9799\/dsh-turn-sieve/, /img\.shields\.io\/github\/v\/release\/GuYou9799\/dsh-turn-sieve/, /License-MIT/, /badge\/DSH-0\.3\.0--rc\.4/,
     /node-%E2%89%A524\.9\.0/, /dshmarket-listed/, /PRs-welcome/,
   ];
-  for (const badge of expected) assert.match(readme, badge, `README carries ${badge}`);
-  const head = readme.split('\n').slice(0, 19).join('\n');
-  for (const badge of expected) assert.match(head, badge, `${badge}: badges sit under the title before either language body`);
+  for (const [file, text] of [[README, readmeZh], [README_EN, readmeEn]]) {
+    for (const badge of expected) assert.match(text, badge, `${file} carries ${badge}`);
+    const head = text.split('\n').slice(0, 20).join('\n');
+    for (const badge of expected) assert.match(head, badge, `${file}: ${badge}: badges sit under the title before the language body`);
+  }
 });
 
 test('the release-age troubleshooting path is documented in both languages', () => {
