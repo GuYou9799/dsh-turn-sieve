@@ -7,13 +7,24 @@ const root = process.cwd();
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const exists = (file) => fs.existsSync(path.join(root, file));
 const sizeOf = (file) => fs.statSync(path.join(root, file)).size;
-
+const README = 'README.md';
+const manifest = JSON.parse(read('package.json'));
+const readme = read(README);
 const locales = {
   en: JSON.parse(read('locale/en.json')),
   zh: JSON.parse(read('locale/zh.json')),
 };
 
-test('every locale ships a title, a description and a detail document', () => {
+const ordered = (text, needles) => {
+  let cursor = -1;
+  for (const needle of needles) {
+    const at = text.indexOf(needle, cursor + 1);
+    assert.ok(at > cursor, `${needle} should appear after the previous section`);
+    cursor = at;
+  }
+};
+
+test('every locale ships a title, the same bilingual description and a detail document', () => {
   for (const [lang, doc] of Object.entries(locales)) {
     assert.equal(typeof doc.meta?.title, 'string', `${lang}: meta.title`);
     assert.ok(doc.meta.title.trim().length > 0, `${lang}: meta.title is empty`);
@@ -24,7 +35,25 @@ test('every locale ships a title, a description and a detail document', () => {
   }
   assert.equal(locales.en.meta.detail, 'docs/DETAIL.md');
   assert.equal(locales.zh.meta.detail, 'docs/DETAIL.zh.md');
-  assert.notEqual(locales.en.meta.description, locales.zh.meta.description);
+  assert.equal(locales.en.meta.description, locales.zh.meta.description, 'both market locales publish the same bilingual description');
+  const description = locales.zh.meta.description;
+  assert.match(description, /[\u4e00-\u9fff]/, 'market description has a Chinese body');
+  assert.match(description, /DeepSeek Harness 0\.3\.0-rc\.4/, 'market description names the verified host');
+  assert.match(description, /Turn Sieve is a context-cleaning plugin/, 'market description continues in English after the Chinese');
+  assert.ok(description.indexOf('Turn Sieve is') > description.indexOf('Agent 工具'), 'English market description follows the Chinese body');
+});
+
+test('every published description is concise and bilingual, with no language labels', () => {
+  const descriptions = [manifest.description, locales.zh.meta.description, locales.en.meta.description];
+  for (const description of descriptions) {
+    assert.ok(description.length > 100 && description.length < 800, 'description stays short enough for a marketplace');
+    assert.match(description, /[\u4e00-\u9fff]/, 'description contains Chinese');
+    assert.ok(/[A-Za-z]{4,}/.test(description), 'description contains English');
+    assert.ok(!/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*)?(?:中文|English|简体中文|Chinese)(?:\*\*)?\s*(?:\n|$)/.test(description), 'no language heading or label');
+    assert.ok(!/Chinese\s*\/\s*English|中文\s*\/\s*English|English\s*\/\s*Chinese/.test(description), 'no language-pair tag');
+  }
+  assert.match(manifest.description, /DeepSeek Harness 0\.3\.0-rc\.4/, 'npm description names the verified host');
+  assert.ok(manifest.description.indexOf('Turn Sieve for DeepSeek Harness') > manifest.description.indexOf('turn_sieve 工具'), 'npm description continues in English after Chinese');
 });
 
 test('each declared detail document exists, is small and holds exactly one image', () => {
@@ -69,42 +98,51 @@ test('both locales share one text-free preview illustration', () => {
   assert.ok(svg.includes('fill-opacity') && svg.includes('#3f7dfa'), 'translucent neutrals plus one accent readable on both themes');
 });
 
-test('the English readme mirrors the Chinese one', () => {
-  const en = read('README.en.md');
-  const zh = read('README.md');
-  assert.ok(en.startsWith('# dsh-turn-sieve'), 'English readme keeps the package title');
-  assert.ok(en.includes('[中文 README](README.md)'), 'English readme links back to Chinese');
-  assert.ok(zh.includes('[English README](README.en.md)'), 'Chinese readme links to English');
-  for (const heading of ['## Installation', '## Usage', '## The two modes', '## Undo', '## Safety boundaries', '## How it works', '## Agent tool', '## Appearance and effects', '## Limitations', '## Changelog', '## Development', '## A note from the author', '## Feedback', '## License']) {
-    assert.ok(en.includes(heading), `English readme has ${heading}`);
-  }
-  assert.ok(en.length > 8000, 'English readme is a real translation, not a stub');
+test('one README carries the Chinese body followed directly by the English body', () => {
+  assert.ok(readme.startsWith('# dsh-turn-sieve · 回合筛\n'), 'the package title opens the only README');
+  assert.ok(!exists('README.en.md'), 'the retired separate English README is not shipped');
+  assert.ok(!manifest.files.includes('README.en.md'), 'the npm manifest does not package a second README');
+  assert.ok(!/\[(?:中文|English) README\]\(README\.(?:en\.)?md\)/.test(readme), 'no language switch links');
+  assert.ok(!/\*\*(?:中文|English|简体中文)\*\*\s*\|/.test(readme), 'no language-pair tag under the title');
+  assert.equal(readme.match(/^# dsh-turn-sieve/gm)?.length, 1, 'one product title, not one title per language');
+
+  const zhAt = readme.indexOf('## 安装');
+  const enAt = readme.indexOf('## Installation');
+  assert.ok(zhAt > 0 && enAt > zhAt, 'Chinese body comes first, then English');
+  const zhPart = readme.slice(zhAt, enAt);
+  const enPart = readme.slice(enAt);
+  assert.ok(zhPart.length > 12000, 'Chinese body is complete');
+  assert.ok(enPart.length > 25000, 'English body is complete, not a stub');
+  ordered(zhPart, ['## 安装', '## 使用', '## 两种模式', '## 撤销', '## 安全边界', '## 工作原理', '## Agent 工具', '## 外观与特效', '## 限制', '## 更新记录', '## 开发', '## 作者的话', '## 反馈', '## License']);
+  ordered(enPart, ['## Installation', '## Usage', '## The two modes', '## Undo', '## Safety boundaries', '## How it works', '## Agent tool', '## Appearance and effects', '## Limitations', '## Changelog', '## Development', '## A note from the author', '## Feedback', '## License']);
+
+  const closing = 'MIT © 2026 Gu You';
+  const zhCloseAt = readme.indexOf(closing, zhAt);
+  assert.ok(zhCloseAt > zhAt && zhCloseAt < enAt, 'Chinese License closes the Chinese body');
+  assert.equal(readme.slice(zhCloseAt + closing.length, enAt).trim(), '', 'English begins immediately after the Chinese body, without a heading or label in between');
+  assert.ok(!/^#{1,6}\s*(?:\*\*)?(?:中文|English|简体中文|Chinese)(?:\*\*)?\s*$/m.test(readme), 'no language heading');
 });
 
-test('both readmes document the format-v4 marker coordinates', () => {
-  for (const file of ['README.md', 'README.en.md']) {
-    const text = read(file);
-    assert.ok(!/step: 0,/.test(text), `${file}: no stale step: 0 sample`);
-    assert.ok(text.includes('step: index + 1'), `${file}: documents the positive step`);
-  }
+test('the single README documents the format-v4 marker coordinates', () => {
+  assert.ok(!/step: 0,/.test(readme), 'no stale step: 0 sample');
+  assert.equal(readme.split('step: index + 1').length - 1, 2, 'both language bodies document the positive step');
 });
 
-test('the manifest packages the docs and both readmes', () => {
-  const manifest = JSON.parse(read('package.json'));
+test('the manifest packages the docs and the bilingual README', () => {
   assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
-  for (const entry of ['lib', 'locale', 'docs', 'cordis.patch.yml', 'README.md', 'README.en.md', 'LICENSE']) {
+  for (const entry of ['lib', 'locale', 'docs', 'scripts', 'cordis.patch.yml', README, 'LICENSE']) {
     assert.ok(manifest.files.includes(entry), `files lists ${entry}`);
     assert.ok(exists(entry), `${entry} exists on disk`);
   }
   assert.equal(manifest.exports['./locale/*.json'], './locale/*.json');
-  assert.equal(manifest.engines.dsh, '>=0.2.2-rc.3', 'the engine floor follows the verified host');
+  assert.equal(manifest.engines.dsh, '>=0.3.0-rc.4', 'the engine floor follows the verified host');
   assert.equal(manifest.engines.node, '>=24.9.0');
   assert.ok(!manifest.dependencies && !manifest.peerDependencies, 'stays dependency-free');
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml', 'declares dsh.bundle (market requirement)');
+  assert.ok(read('lib/client.js').includes(`const BUILD = '${manifest.version}+b0';`), 'the client build stamp matches the package version');
 });
 
-test('the manifest version matches the newest changelog entry', () => {
-  const manifest = JSON.parse(read('package.json'));
+test('the manifest version matches the newest changelog entry in both languages', () => {
   const rank = (value) => value.split('.').map(Number);
   const newest = (text) => [...text.matchAll(/\*\*(\d+\.\d+\.\d+)\*\*/g)]
     .map((match) => match[1])
@@ -113,73 +151,64 @@ test('the manifest version matches the newest changelog entry', () => {
       return (x[0] - y[0]) || (x[1] - y[1]) || (x[2] - y[2]);
     })
     .at(-1);
-  for (const file of ['README.md', 'README.en.md']) {
-    assert.equal(newest(read(file)), manifest.version, `${file}: changelog head matches package.json`);
-  }
+  assert.equal(newest(readme), manifest.version, 'changelog head matches package.json');
+  assert.match(readme, new RegExp(`- \\*\\*${manifest.version.replaceAll('.', '\\.')}\\*\\*：适配 DeepSeek Harness`), 'Chinese changelog opens with this release');
+  assert.match(readme, new RegExp(`- \\*\\*${manifest.version.replaceAll('.', '\\.')}\\*\\*: adapted to DeepSeek Harness`), 'English changelog opens with this release');
 });
 
-test('both readmes document the verified host floor and the 0.7.3 changelog', () => {
-  for (const file of ['README.md', 'README.en.md']) {
-    const text = read(file);
-    assert.ok(text.includes('0.2.2-rc.3'), `${file}: names the rc.3 floor`);
-    assert.ok(text.includes('0.2.2-rc.5'), `${file}: names the rc.5 verification`);
-    assert.ok(!text.includes('0.2.2-rc.2'), `${file}: drops the rc.2 floor`);
-    assert.ok(/\*\*0\.7\.3\*\*/.test(text), `${file}: has a 0.7.3 changelog entry`);
-  }
+test('README documents the verified DSH 0.3.0-rc.4 floor in both languages', () => {
+  assert.equal(readme.split('`0.3.0-rc.4`').length - 1, 4, 'both bodies name the floor and the verified host');
+  assert.ok(readme.includes('需要 DSH `>= 0.3.0-rc.4`，已在 `0.3.0-rc.4` 上验证'), 'Chinese compatibility statement');
+  assert.ok(readme.includes('Requires DSH `>= 0.3.0-rc.4`, verified on `0.3.0-rc.4`'), 'English compatibility statement');
+  assert.ok(readme.includes('![DSH 0.3.0-rc.4]'), 'DSH badge shows the verified version');
+  assert.ok(!/!\[DSH 0\.2\.2-rc\.5\]/.test(readme), 'the badge no longer advertises the old host');
+  assert.ok(/\*\*0\.7\.3\*\*/.test(readme), 'keeps the 0.7.3 historical changelog entry');
 });
 
-test('both readmes describe a host-native panel with no effects switch', () => {
-  const heads = { 'README.md': '## 外观与特效', 'README.en.md': '## Appearance and effects' };
-  for (const [file, head] of Object.entries(heads)) {
-    const text = read(file);
-    assert.ok(/\*\*0\.7\.4\*\*/.test(text), `${file}: keeps the 0.7.4 changelog entry`);
-    const start = text.indexOf(head);
-    assert.ok(start >= 0, `${file}: has the appearance section`);
-    const section = text.slice(start, text.indexOf('\n## ', start + head.length));
-    // The switch is gone: naming its key would send readers hunting for a control
-    // that no longer exists. The section may still talk about effects, but only to
-    // say they are paused — never as something the reader can turn on.
-    assert.ok(!section.includes('dts-effects'), `${file}: does not name the retired effects key`);
-    // "switching views" is fine; a switch the reader could flip is not.
-    assert.ok(!/「特效」开关|Effects switch/.test(section), `${file}: does not promise an effects switch`);
-    assert.ok(/暂时关闭|paused for now/.test(section), `${file}: says the effects work is paused`);
-    assert.ok(/邮箱|email/i.test(section), `${file}: invites ideas by email`);
-    // Describing the token is fine; offering a blur is not, since nothing can turn
-    // one on and the "no backdrop blur" promise would contradict the section.
-    assert.ok(!/blur\(\d+px\)/.test(section), `${file}: no blur radius left to describe`);
-    assert.ok(!/液态玻璃|liquid glass|liquid-glass/i.test(section), `${file}: the section stops promising liquid glass`);
-    assert.ok(/content-visibility/.test(section), `${file}: keeps the long-list note`);
+test('both language bodies describe a host-native panel with no effects switch', () => {
+  for (const [start, end] of [['## 外观与特效', '## 限制'], ['## Appearance and effects', '## Limitations']]) {
+    const from = readme.indexOf(start);
+    const to = readme.indexOf(`\n${end}`, from + start.length);
+    assert.ok(from >= 0 && to > from, `${start}: section is present`);
+    const section = readme.slice(from, to);
+    assert.ok(/\*\*0\.7\.4\*\*/.test(readme), 'keeps the 0.7.4 historical changelog entry');
+    assert.ok(!section.includes('dts-effects'), 'does not name the retired effects key');
+    assert.ok(!/「特效」开关|Effects switch/.test(section), 'does not promise an effects switch');
+    assert.ok(/暂时关闭|paused for now/.test(section), 'says the effects work is paused');
+    assert.ok(/邮箱|email/i.test(section), 'invites ideas by email');
+    assert.ok(!/blur\(\d+px\)/.test(section), 'no blur radius left to describe');
+    assert.ok(!/液态玻璃|liquid glass|liquid-glass/i.test(section), 'stops promising liquid glass');
+    assert.ok(/content-visibility/.test(section), 'keeps the long-list note');
   }
+  assert.ok(!readme.includes('特效开关面板'), 'project layout no longer advertises a removed switch');
+  assert.ok(!readme.includes('panel with an effects switch'), 'English project layout no longer advertises a removed switch');
 });
 
-test('both readmes end with an author note and a separate feedback section', () => {
-  const heads = {
-    'README.md': { note: '## 作者的话', feedback: '## 反馈', changelog: '## 更新记录' },
-    'README.en.md': { note: '## A note from the author', feedback: '## Feedback', changelog: '## Changelog' },
-  };
-  for (const [file, head] of Object.entries(heads)) {
-    const text = read(file);
-    const note = text.indexOf(head.note);
-    const feedback = text.indexOf(head.feedback);
-    const license = text.indexOf('## License');
-    assert.ok(note >= 0, `${file}: has the author note`);
-    assert.ok(feedback >= 0, `${file}: has the feedback section`);
-    // Two sections, in this order, both after the changelog and before the license.
-    assert.ok(note > text.indexOf(head.changelog), `${file}: the author note sits after the changelog`);
-    assert.ok(feedback > note, `${file}: feedback follows the author note`);
-    assert.ok(feedback < license, `${file}: feedback sits before the license`);
-    const noteText = text.slice(note, feedback);
-    const feedbackText = text.slice(feedback, license);
-    assert.ok(/学生|student/i.test(noteText), `${file}: the note says who is maintaining it`);
-    assert.ok(!/microguyou@outlook.com/.test(noteText), `${file}: the address belongs to the feedback section`);
-    assert.ok(/bug/i.test(noteText), `${file}: the note owns the rough-edges admission`);
-    assert.ok(feedbackText.includes('microguyou@outlook.com'), `${file}: feedback publishes the contact address`);
-    assert.ok(/合作|collaborat/i.test(feedbackText), `${file}: feedback invites collaboration`);
+test('both language bodies end with an author note and a separate feedback section', () => {
+  const pairs = [
+    { note: '## 作者的话', feedback: '## 反馈', changelog: '## 更新记录', license: '## License', person: /学生/, collaboration: /合作/ },
+    { note: '## A note from the author', feedback: '## Feedback', changelog: '## Changelog', license: '## License', person: /student/i, collaboration: /collaborat/i },
+  ];
+  for (const pair of pairs) {
+    const changelog = readme.indexOf(pair.changelog);
+    const note = readme.indexOf(pair.note);
+    const feedback = readme.indexOf(pair.feedback);
+    const license = readme.indexOf(`\n${pair.license}`, feedback);
+    assert.ok(changelog >= 0 && note > changelog, `${pair.note}: sits after the changelog`);
+    assert.ok(feedback > note, `${pair.feedback}: follows the author note`);
+    assert.ok(license > feedback, `${pair.note}: feedback sits before the license`);
+    const noteText = readme.slice(note, feedback);
+    const feedbackText = readme.slice(feedback, license);
+    assert.ok(pair.person.test(noteText), `${pair.note}: says who is maintaining it`);
+    assert.ok(!noteText.includes('microguyou@outlook.com'), `${pair.note}: the address belongs to the feedback section`);
+    assert.ok(/bug/i.test(noteText), `${pair.note}: owns the rough-edges admission`);
+    assert.ok(feedbackText.includes('microguyou@outlook.com'), `${pair.feedback}: publishes the contact address`);
+    assert.ok(pair.collaboration.test(feedbackText), `${pair.feedback}: invites collaboration`);
   }
 });
 
 test('nothing published names the visual reference', () => {
-  for (const file of ['package.json', 'locale/zh.json', 'locale/en.json', 'README.md', 'README.en.md', 'docs/DETAIL.md', 'docs/DETAIL.zh.md']) {
+  for (const file of ['package.json', 'locale/zh.json', 'locale/en.json', README, 'docs/DETAIL.md', 'docs/DETAIL.zh.md']) {
     assert.ok(!/dsh-our-free-model|Ebony-Vinyl|ofm_|free-model/i.test(read(file)), `${file}: keeps the reference private`);
   }
   for (const file of ['package.json', 'locale/zh.json', 'locale/en.json', 'docs/DETAIL.md', 'docs/DETAIL.zh.md']) {
@@ -187,7 +216,7 @@ test('nothing published names the visual reference', () => {
   }
 });
 
-test('both readmes carry the CI, npm, licence, host and market badges', () => {
+test('the README carries CI, npm, download, GitHub, licence, host, market and contribution badges', () => {
   const workflow = '.github/workflows/ci.yml';
   assert.ok(exists(workflow), 'the CI workflow must exist, otherwise the CI badge renders as "no status"');
   const ci = read(workflow);
@@ -195,37 +224,31 @@ test('both readmes carry the CI, npm, licence, host and market badges', () => {
   assert.match(ci, /node-version:\s*\$\{\{\s*matrix\.node\s*\}\}/, 'CI must pin the Node version through the matrix');
   assert.match(ci, /node:\s*\[24\]/, 'CI must run on Node 24, the floor this plugin needs');
 
-  for (const file of ['README.md', 'README.en.md']) {
-    const text = read(file);
-    assert.match(text, /actions\/workflows\/ci\.yml\/badge\.svg/, `${file}: CI badge`);
-    assert.match(text, /img\.shields\.io\/npm\/v\/dsh-turn-sieve/, `${file}: npm badge`);
-    assert.match(text, /License-MIT/, `${file}: MIT badge`);
-    assert.match(text, /badge\/DSH-0\.2\.2--rc\.5/, `${file}: DSH badge`);
-    assert.match(text, /node-%E2%89%A524\.9\.0/, `${file}: Node badge`);
-    assert.match(text, /dshmarket-listed/, `${file}: market badge`);
-    // The badges must sit directly under the title, before the language switch.
-    const head = text.split('\n').slice(0, 12).join('\n');
-    assert.match(head, /badge\.svg/, `${file}: badges belong under the title`);
-  }
+  const expected = [
+    /actions\/workflows\/ci\.yml\/badge\.svg/, /img\.shields\.io\/npm\/v\/dsh-turn-sieve/, /img\.shields\.io\/npm\/dm\/dsh-turn-sieve/, /img\.shields\.io\/npm\/dt\/dsh-turn-sieve/,
+    /img\.shields\.io\/github\/stars\/GuYou9799\/dsh-turn-sieve/, /img\.shields\.io\/github\/v\/release\/GuYou9799\/dsh-turn-sieve/, /License-MIT/, /badge\/DSH-0\.3\.0--rc\.4/,
+    /node-%E2%89%A524\.9\.0/, /dshmarket-listed/, /PRs-welcome/,
+  ];
+  for (const badge of expected) assert.match(readme, badge, `README carries ${badge}`);
+  const head = readme.split('\n').slice(0, 19).join('\n');
+  for (const badge of expected) assert.match(head, badge, `${badge}: badges sit under the title before either language body`);
 });
 
-test('both readmes document the release-age troubleshooting path', () => {
-  const files = {
-    'README.md': '## 故障排查：更新其他插件时报 release-age 错误',
-    'README.en.md': '## Troubleshooting: a release-age error while updating another plugin',
-  };
-  for (const [file, heading] of Object.entries(files)) {
-    const text = read(file);
-    assert.ok(text.includes(heading), `${file}: troubleshooting heading`);
-    assert.ok(text.includes('scripts/check-release-age.mjs'), `${file}: diagnostic path`);
-    assert.ok(text.includes('minimumReleaseAgeExclude'), `${file}: the yaml key to edit`);
-    assert.ok(text.includes('--config.minimum-release-age=0'), `${file}: the one-shot bypass`);
-    assert.ok(text.includes('link:'), `${file}: must explain why a linked plugin is exempt`);
+test('the release-age troubleshooting path is documented in both languages', () => {
+  const start = readme.indexOf('## 故障排查：更新其他插件时报 release-age 错误');
+  const en = readme.indexOf('## Troubleshooting: a release-age error while updating another plugin');
+  assert.ok(start > 0 && en > start, 'both troubleshooting headings are present in order');
+  const zhPart = readme.slice(start, en);
+  const enPart = readme.slice(en);
+  for (const part of [zhPart, enPart]) {
+    assert.ok(part.includes('scripts/check-release-age.mjs'), 'diagnostic path');
+    assert.ok(part.includes('minimumReleaseAgeExclude'), 'the yaml key to edit');
+    assert.ok(part.includes('--config.minimum-release-age=0'), 'the one-shot bypass');
+    assert.ok(part.includes('link:'), 'must explain why a linked plugin is exempt');
   }
 });
 
 test('the release-age diagnostic ships and imports only node builtins', () => {
-  const manifest = JSON.parse(read('package.json'));
   assert.ok(manifest.files.includes('scripts'), 'files must ship scripts/');
   const script = read('scripts/check-release-age.mjs');
   assert.match(script, /minimumReleaseAgeExclude/, 'the script must name the setting it edits');

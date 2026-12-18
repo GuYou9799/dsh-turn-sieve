@@ -1,13 +1,16 @@
 # dsh-turn-sieve · 回合筛
 
 [![CI](https://github.com/GuYou9799/dsh-turn-sieve/actions/workflows/ci.yml/badge.svg)](https://github.com/GuYou9799/dsh-turn-sieve/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/dsh-turn-sieve.svg)](https://www.npmjs.com/package/dsh-turn-sieve)
+[![npm version](https://img.shields.io/npm/v/dsh-turn-sieve.svg)](https://www.npmjs.com/package/dsh-turn-sieve)
+[![npm downloads](https://img.shields.io/npm/dm/dsh-turn-sieve.svg)](https://www.npmjs.com/package/dsh-turn-sieve)
+[![npm total downloads](https://img.shields.io/npm/dt/dsh-turn-sieve.svg)](https://www.npmjs.com/package/dsh-turn-sieve)
+[![GitHub stars](https://img.shields.io/github/stars/GuYou9799/dsh-turn-sieve.svg)](https://github.com/GuYou9799/dsh-turn-sieve)
+[![GitHub release](https://img.shields.io/github/v/release/GuYou9799/dsh-turn-sieve.svg)](https://github.com/GuYou9799/dsh-turn-sieve/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![DSH 0.2.2-rc.5](https://img.shields.io/badge/DSH-0.2.2--rc.5-4c8dff.svg)
+![DSH 0.3.0-rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.4-4c8dff.svg)
 ![Node >= 24.9.0](https://img.shields.io/badge/node-%E2%89%A524.9.0-339933.svg)
 [![dshmarket](https://img.shields.io/badge/dshmarket-listed-8b5cf6.svg)](https://dshmarket.com)
-
-**中文** | [English README](README.en.md)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/GuYou9799/dsh-turn-sieve/issues)
 
 > 不用新开会话，也能把一段对话里不再有价值的问答或单条消息从后续上下文中筛掉，并且可以撤销上一次删除。
 
@@ -192,7 +195,7 @@ session.append('system/message', {
 - 隐藏状态按会话推导，多个浏览器标签页各自应用；另一个标签页需要刷新后才会同步隐藏效果。
 - 撤销只有最近一次，且只保存在内存里；重启后无法撤销更早的操作（已隐藏的内容仍会保持隐藏）。
 - token 数来自 `tokenMeter` 的估算，界面上显示为“约”，用于比较相对大小。
-- 需要 DSH `>= 0.2.2-rc.3`，已在 `0.2.2-rc.5` 上验证（Node.js `>= 24.9.0`）。
+- 需要 DSH `>= 0.3.0-rc.4`，已在 `0.3.0-rc.4` 上验证（本插件 Node.js `>= 24.9.0`）。
 
 ## 故障排查：更新其他插件时报 release-age 错误
 
@@ -237,6 +240,7 @@ node scripts/audit-session.mjs "<日志路径>" --fix
 
 ## 更新记录
 
+- **1.4.3**：适配 DeepSeek Harness `0.3.0-rc.4`。核对了 rc.4 的会话 surface、`system/message` 的 turn/step 校验、排队筛除与撤销写入、token 计量和 Web 路由，并在隔离的 rc.4 Host 中实际启动、加载客户端与运行 6 项会话回归，全部通过；插件调用宿主的方式无需改动，行为与 1.4.2 一致。此版把宿主引擎下限更新到 rc.4，README 改为中文正文后直接接英文正文的双语版，并同步精简 GitHub About 与市场描述。
 - **1.4.2**：README 的收尾拆成「作者的话」与「反馈」两节——前者只讲作者的处境，后者只放联系方式与合作邀请。npm 页面展示的是打进包里的那份 README，所以这次的文档调整需要一次发布才能同步过去。运行时行为与 1.4.1 完全一致。
 - **1.4.1**：两处改动。① 移除面板标题栏的「特效」开关及其全部效果——磨砂玻璃、静态高光、入场动画与根属性 `data-dts-effects` 一并删除，面板从此只有一种外观：宿主原生表面，浅色深色自动跟随。旧的偏好键（`dts-effects`、`dts-glass`、`dts-motion`）会在首次运行时清掉，不会留下无人能关掉的样式。② 标题栏新增「☆ 点个Star」按钮，点击在新标签页打开仓库。它永远不会显示「已Star」：GitHub 没有免登录的接口能判断某个访客是否点过 Star，本地记个标记只是把猜测当成事实，而这个按钮最不该做的事就是替用户宣称他做过什么。
 - **1.4.0**：修掉两个真问题。① 筛除范围判断错了：DSH 把每一段注入的上下文（时间提示、插件上下文、技能目录、模型切换、压缩检查点等）都记成 `user/message`，而插件只认得其中 `runtime-context` 一种，其余都被当成"用户说的话"，于是各自的 kind 都开了一轮新对话。结果是真实提问被切成孤立的一组、在回复到来之前就结束：选「整段」实际只筛掉了提问，回复留在原地，选「提问」也选不中它。现在按 `source.kind` 白名单认全八种注入来源，实测同一个会话的分组从 181 组回到 57 组，提问与回复重新落在同一组里。② 预览的阴影盖不住区域：原来靠给每一行单独染底色，而 DSH 的行是透明条带、气泡不透明、行间还有间隙，折叠的"过程组"根节点更是只有 `data-chat-group-key`、没有 `data-chat-node-key`，那块永远染不上。现在改为在对话滚动容器内部画一层区域，按连续行合并成圆角块、整块覆盖被选中的过程组；并且它用的是滚动容器自己的坐标系，滚轮上下滚动时阴影跟着内容走，不会再向上飘。回归测试新增"注入上下文不会拆散一轮对话"与滚动不漂移的几何断言，共 27 项宿主端 + 13 项文档 + 客户端装配全部通过。
@@ -270,13 +274,12 @@ npm test
 
 ```text
 lib/index.js        Host 插件：HTTP 路由（groups/prune/undo/lookup/hidden）、分组、surface 替换、隐藏区间推导、撤销、Agent 工具
-lib/client.js       Web 客户端：会话头部入口、助手回复/自己发言/提示卡片上的原位「筛除」、✓ 确认、聊天节点隐藏、宿主原生外观与特效开关面板、搜索与预览
+lib/client.js       Web 客户端：会话头部入口、助手回复/自己发言/提示卡片上的原位「筛除」、✓ 确认、聊天节点隐藏、宿主原生外观、搜索与预览
 locale/*.json       插件元数据（各语言的标题、描述与 About 详情文档路径）
 docs/               About 页详情文档（中英各一份）与预览插图
 cordis.patch.yml    Bundle 插入补丁
 test/*.mjs          分组、移除、撤销、lookup、隐藏状态、文档与客户端加载测试
-README.md           中文说明
-README.en.md        English readme
+README.md           双语说明：中文正文后直接接英文正文
 ```
 
 本地安装：
@@ -295,6 +298,282 @@ dsh plugin add /absolute/path/to/dsh-turn-sieve
 欢迎指出插件的不合理之处，或者聊聊合作——任何想法都可以直接发邮件。看到了我都会一一回复。
 
 邮箱：**microguyou@outlook.com**
+
+## License
+
+MIT © 2026 Gu You
+
+## Installation
+
+In the DSH Web plugin page click **Add plugin** and enter:
+
+```text
+dsh-turn-sieve
+```
+
+or from the command line:
+
+```bash
+dsh plugin add dsh-turn-sieve
+```
+
+No restart is needed: open any session and the funnel icon with **Turn Sieve** is already in the top-right utilities area.
+
+## Usage
+
+1. Open a session that already has several turns.
+2. Click **Turn Sieve** at the top right. The panel is host-native: no backdrop blur, no looping animation, and it follows the light and dark themes.
+3. Pick a mode:
+   - **By exchange**: one prompt together with every reply and tool call it produced, treated as a whole;
+   - **By message**: tick individual messages, for example to drop one long reply or one tool output.
+4. Type a keyword in the search box above the list to narrow it down. Once rows are ticked, a sticky **About to remove** panel appears above the list; it mirrors the original prompt and reply from the conversation so you can double-check before confirming.
+5. Tick whatever you no longer need (multi-select, or select every removable row).
+6. Click **Remove selected exchanges / messages**, then click once more to confirm.
+7. Changed your mind? Click **Undo last removal** and confirm to restore the most recent removal.
+
+### Sieve straight from the chat (recommended)
+
+When you would rather not open a long list, work directly in the conversation — **every row works**:
+
+- **Assistant reply**: hover it and **Sieve** appears in the action row on the right;
+- **Your own message**: hover it and **Sieve** floats in on the left of the bubble;
+- **No dialog at all**: the click selects that part in place — deeper background, 18px rounded corners at both ends, soft shadow (and no black bar on the left any more);
+- Default scope: **Exchange** when you enter from an assistant reply, **Prompt** when you enter from your own message; if a scope is protected the plugin falls back to an available one;
+- Four scopes appear automatically, depending on what the part actually contains:
+  - **Exchange**: this prompt plus every assistant reply and tool call it produced;
+  - **Prompt**: only your messages in this part, keeping the assistant reply;
+  - **Reply**: only the assistant replies and tool calls in this part, keeping your prompt;
+  - **Only this**: just the message you clicked (offered when **Reply** spans more than one message);
+- The highlight follows the scope switch immediately, so you can see exactly which rows will go before confirming;
+- **✓** removes: the content **vanishes from the transcript at once** (the client hides the corresponding chat nodes) and leaves the following context;
+- **✕** cancels the selection and everything looks as before;
+- Afterwards, **Undo last removal** in the Turn Sieve panel makes the content reappear in its original place.
+
+#### Stopped and failed turns can be sieved too
+
+As long as the agent is **not currently running**, the newest exchange is no longer locked — turns you stopped manually, that timed out or that failed can be sieved like any other. Only while the agent is still working does the newest exchange show as in progress and refuse removal, so a context that is being written is never damaged.
+
+#### In-turn notice cards can be sieved as well
+
+Cards such as **Stopped**, **This turn failed**, **Model request retried**, **Length limit reached**, **Context compaction** or **Command** show a **Sieve** button in their top-right corner on hover; click it and confirm with **✓** to hide the card, or **✕** to cancel. When you sieve a whole exchange, that turn's notice cards disappear with it, so nothing misleading is left behind for the next turn.
+
+Worth stating plainly: these notices are **not part of the model context** — a DSH surface only contains `system/message`, `developer/message`, `user/message`, `assistant/message` and `tool/result`. Notice cards are interface state; they cannot mislead the model, but they do clutter reading. Hiding them is therefore purely a front-end action, recorded per session in the browser (`localStorage` key `dts-notices:<sessionId>`), and **Restore notices (N)** at the bottom of the main panel brings all of them back.
+
+Every row in the list shows (and lets you verify):
+
+- how the exchange or message starts;
+- which turn it belongs to and how many messages it contains (exchange mode);
+- roughly how many tokens it occupies;
+- how many tool calls it contains;
+- whether it is a runtime injection;
+- why it is protected, when it is.
+
+After removal these parts no longer enter the following model context. The transcript and the list drop them immediately; the prune marker itself reaches the log when that chat starts its next step (DSH format v4 requires every row to carry the turn/step that is actually open — a row placed anywhere else makes the whole session unreadable on the next load), and from that moment the model context is shorter. If that chat never runs another step, no marker is written and the parts reappear after a reload; simply remove them again.
+
+## The two modes
+
+### By exchange
+
+- A new part starts at every **real user input** and collects every assistant reply and tool call that input triggered;
+- The system prompt and the initial session context are protected;
+- **The newest part is protected only while the agent is still running**: stopped, failed or already finished turns can be removed normally;
+- Best for clearing a whole wrong direction or a long debugging detour.
+
+### By message
+
+- One selectable unit per message;
+- An assistant message containing a tool call is removed together with the matching tool results, so no dangling tool-call history is left;
+- Only the system/developer context at surface node 0 is protected, **the newest turn is not** — the point of this mode is dropping one unwanted reply;
+- Best for a single very long tool output, a repeated answer or an irrelevant greeting.
+
+## Undo
+
+- Only the **most recent** removal keeps an undo record;
+- Undo re-appends the original messages to the session log and lifts the client-side hiding for that range. Assistant replies and tool calls reappear **in place**; a restored user prompt gets a fresh message id and therefore shows up at the end of the transcript, but it does re-enter the following context;
+- Undo records live in Host process memory and are gone after a DSH restart;
+- Undo is refused while the assistant is replying — wait for the turn to finish.
+
+## Safety boundaries
+
+- **The raw log is never deleted.** The plugin only appends an empty `system/message` event to the session and covers the selected range with a `replace` surface operation. The original events stay intact in the session log and remain available for export or audit.
+- **"Gone from the transcript" is a client-side visual clear.** The Host derives the affected chat nodes for a pruned range (`GET /api/dsh-turn-sieve/hidden`) and the client hides them. After a page refresh, a session reload or a DSH restart the hidden set is rebuilt automatically from the removal markers in the log — no extra switch involved.
+- **The system prompt and the initial session context are protected.** System/developer context containing surface node 0 is never removed.
+- **Exchange mode protects only the newest turn, and only while it runs.** Message mode allows removing recent content, but a tool call and its results always stay together.
+- **No changes while the assistant is replying.** The plugin refuses to modify an unfinished turn; try again once it ends.
+- **Tool calls are never split.** An assistant tool call and its matching tool result are treated as one unit, so no incomplete tool history is produced.
+- **Undo is one level deep** and kept in memory, so it is lost when the Host restarts.
+- **Hiding notice cards is local view state.** They were never in the model context; the record is kept per session in the browser `localStorage`, so another browser or cleared site data shows them again. **Restore notices** in the panel footer recovers them at any time.
+- **Write failures are reported honestly.** If DSH rejects the sieve marker (for example because the session is being written), the plugin returns its own explanation instead of leaking the underlying validator text, and it never leaves a half-removed state.
+
+## Relation to context-compaction plugins
+
+`dsh-turn-sieve` is not automatic compaction:
+
+- Compaction plugins (`dsh-compaction-basic`, `billion-context`, …) summarise older content into a checkpoint automatically when the context approaches its limit;
+- Turn Sieve is **manual and selective**: you decide which exchanges or messages stopped mattering and remove them from the future context directly, without generating a summary and without spending an extra summarising request.
+
+Both can be installed at the same time.
+
+## How it works
+
+A DSH `Session` has a "surface": the log keeps every event, while the surface decides which events are projected into model messages. `dsh-turn-sieve` does the following:
+
+1. It reads `session.surface.nodes` and scans the events in surface order:
+   - Exchange mode: every **real user input** opens a new part. The runtime context DSH injects at each step (`source.kind === 'runtime-context'`, plus `Time sampled...`, `Current runtime context.`, `<system-reminder>`, `<hindsight_pages>` and friends in older sessions) is recorded as `user/message` too, but it is merged into the current part instead of splitting it. The leading system/developer context forms its own protected part.
+   - Message mode: one unit per event; a tool call inside an assistant message waits for its matching tool result and both merge into one atomic unit; empty system markers left by earlier removals stay hidden.
+2. For every unit it builds a preview, a message count, a tool-call count and a token estimate.
+3. When you confirm, it appends this for each selected range:
+
+```js
+session.append('system/message', {
+  turn,                       // >= 1, format v4 requires a positive turn
+  step: index + 1,            // >= 1, format v4 requires a positive step
+  message: { id, role: 'system', source: { kind: 'system-prompt' }, content: [] },
+}, {
+  surfaceOp: { op: 'replace', startSeq, endSeq },
+  sourceEventSeqs: shadowedSeqs,
+});
+```
+
+An empty system message is never projected into a model message, so the whole range disappears from `deriveMessages()`; the log itself is untouched.
+
+4. Before removing, the covered original events are copied into an in-memory undo slot. Undo re-appends them with `surfaceOp: 'append'` and writes a `turn-sieve-restored-…-r<startSeq>-<endSeq>` marker.
+5. Every removal marker encodes the range it covered in its message id (`turn-sieve-<stamp>-<index>-r<startSeq>-<endSeq>[-t<turns>][-n<noticeTurns>]`). `hiddenState(session)` only has to scan the session events to recover "which ranges were sieved": every event inside a range maps to a chat node key (`13:input-message<messageId>`, `14:assistant-step<turn>:<step>`, `9:tool-call<callId>`, `16:developer-message<messageId>`), plus the turn numbers fully contained in the range for exchange mode. The client receives `{ keys, turns, noticeTurns, ranges }`, hides those DOM nodes, collapses a turn container once all of its children are hidden, and a `MutationObserver` re-applies everything after paging or remounting.
+
+> Note: a replacement invalidates the KV-cache prefix from that range onwards. The next request carries visibly less input, while first-token latency may shift slightly — the normal cost of a surface replacement.
+
+## Agent tool
+
+The plugin also registers a `turn_sieve` tool, so the assistant can list, remove or undo when you explicitly ask:
+
+- `action: "list"`: returns the units of the current session with protection flags and token estimates; `mode` may be `group` or `message`;
+- `action: "prune"`: pass `mode` and `ranges: [{ startSeq, endSeq }]` to remove;
+- `action: "undo"`: restores the most recent removal.
+
+Tool and interface share the same Host logic, so they behave identically, and removals still only affect the current session.
+
+## Appearance and effects
+
+- **Effects are paused for now**: the visual-effects work is on hold because of the author's own limitations; it will be considered again once it is worth shipping. Ideas are welcome by email.
+- **Host-native surfaces only**: the panel uses the host DSW variables directly (scrim `--dsw-alias-bg-mask-1`, surface `--dsw-alias-bg-overlay`, border `--dsw-alias-border-l2`) and follows both light and dark themes. No backdrop blur, no decorative highlight, no looping animation — an idle panel costs nothing per frame.
+- **One-shot motion only**: every animation runs once and touches `opacity` / `transform` alone (compositor-only). Switching between the exchange and single-message views renders the previous payload instantly and refreshes quietly in the background, so there is no "clear → loading → repopulate" flicker.
+- **Long lists stay cheap**: every row carries `content-visibility:auto` with `contain-intrinsic-size`, so 1300+ messages only paint the rows in view.
+- With `prefers-reduced-motion: reduce`, animation durations drop to `.01ms` and only the static look remains.
+- **The highlight is painted on the selected messages themselves**: no extra absolutely positioned layer — measured against a chat that scrolls, pages and re-renders it kept ending up outside the conversation column, while a node background cannot exceed the node by construction. Each selected chat node gets its own rounded tint (`border-radius:18px`, a translucent `currentColor` fill) and a contained soft shadow.
+
+
+## Limitations
+
+- Only sessions currently active in the Host are supported; open an archived or unloaded session first.
+- **Sieve** on an assistant reply appears in that reply's action row (only once the turn has finished); on your own messages it floats in from the left of the bubble on hover.
+- "Gone from the transcript" is a client-side visual clear: the raw log is kept, so exporting the session or opening it on another device still shows the full content.
+- The hidden set is derived per session and applied per browser tab; another tab needs a refresh to catch up.
+- Undo covers only the most recent removal and only lives in memory; earlier removals cannot be undone after a restart (already hidden content stays hidden).
+- Token counts come from `tokenMeter` estimates and are shown as approximate — use them to compare relative sizes.
+- Requires DSH `>= 0.3.0-rc.4`, verified on `0.3.0-rc.4` (Node.js `>= 24.9.0` for this plugin).
+
+## Troubleshooting: a release-age error while updating another plugin
+
+If updating any plugin in Plugin Manager fails outright and the log shows `ERR_PNPM_RESOLUTION_POLICY_VIOLATIONS_UNHANDLED` or “1 package violates the policy”, the blocker is DSH's supply-chain policy rather than this plugin:
+
+- DSH installs plugins with pnpm and enables `minimumReleaseAge` (an observation window, about 24 hours): a version younger than the window may not be installed automatically.
+- pnpm 11 verifies the **whole** lockfile before any mutation, so a single package still inside the window aborts the entire install — even when the plugin you are updating is a different one.
+- This plugin is a `link:` dependency in the profile (it points at a local directory), so pnpm never resolves it from the registry and it cannot be the offending package.
+
+Find the package that trips it:
+
+```bash
+node scripts/check-release-age.mjs
+```
+
+The script reads the profile's dependencies, asks npm when each one was published, lists the ones still inside the window and not yet exempted, and prints the lines to add.
+
+Fix: append those lines under `minimumReleaseAgeExclude` in `~/.dsh/profiles/desktop/pnpm-workspace.yaml`:
+
+```yaml
+minimumReleaseAgeExclude:
+  - some-package@1.2.3
+```
+
+Or bypass the window once by passing `--config.minimum-release-age=0` to the pnpm command. The lines can be removed once the window has passed.
+
+## Troubleshooting: a session that refuses to load (`does not match an open turn and step`)
+
+If DSH reports `stored session … is corrupt: SessionFormatError: system/message does not match an open turn and step` when opening a chat, the cause is a prune marker that 1.1.0 and earlier wrote outside a turn; 1.2.0 can no longer produce such a row. Existing logs can be checked and repaired in place:
+
+```bash
+node scripts/audit-session.mjs "C:/Users/<you>/.dsh/sessions/<project>/<session id>/session.v4.jsonl.zstd"
+```
+
+It decompresses the log frame by frame, checks the turn/step of every row against the loader's rules, lists the offending rows and shows the result after dropping them. Once you have confirmed the violations are only trailing prune markers, repair the log:
+
+```bash
+node scripts/audit-session.mjs "<log path>" --fix
+```
+
+`--fix` first backs the log up to `<log path>.bak`, then truncates the trailing frames that hold the offending rows (a marker is always written last) and re-audits. It refuses to touch a log whose violations are not trailing, or whose very first frame already violates the rules — restore from the backup in that case.
+
+## Changelog
+
+- **1.4.3**: adapted to DeepSeek Harness `0.3.0-rc.4`. The rc.4 session surface, `system/message` turn/step validation, queued prune and undo writes, token metering and web routes were checked, then exercised in an isolated rc.4 Host: the host booted, the client loaded, and all 6 session regressions passed. No change to the host calls was needed; runtime behaviour matches 1.4.2. This release raises the host engine floor to rc.4 and makes the README bilingual, with the English body directly after the Chinese, while keeping the GitHub About and market description concise in both languages.
+- **1.4.2**: the closing note is split into **A note from the author** and **Feedback** — the former states the author's situation, the latter carries the contact address and the invitation to collaborate. The npm page renders the README that ships inside the package, so this documentation change needs a release to reach it. Runtime behaviour is identical to 1.4.1.
+- **1.4.1**: two changes. (1) The **Effects** switch and everything behind it are gone — the frosted panel, the static highlight, the entrance animations and the `data-dts-effects` root attribute were all removed, so the panel has exactly one look: host-native surfaces that follow the light and dark themes. The retired preference keys (`dts-effects`, `dts-glass`, `dts-motion`) are cleared on first run, so no unreachable styling is left applied. (2) The panel header gains a **☆ 点个Star** button that opens the repository in a new tab. It never reports "Starred": GitHub exposes no unauthenticated way to ask whether a visitor starred a repository, so a local flag would dress a guess up as state — and the one thing this button must not do is claim something the user did not do.
+- **1.4.0**: fixes two real defects. (1) The sieve scoped the wrong thing. DSH records every injected context — time hints, plugin context, the skill catalog, model switches, compaction checkpoints — as a `user/message` surface node, and the plugin only recognised `runtime-context`; every other kind counted as something the human said, so each one started a new exchange. The real prompt ended up alone in a group that closed before the reply arrived: choosing "Exchange" removed only the prompt and left the reply behind, and "Prompt" could not select it either. A `source.kind` allow-list now covers all eight injected kinds; measured on one session the grouping went from 181 groups back to 57, with the prompt and its reply in the same exchange again. (2) The preview never covered the region. It tinted each row on its own, but a DSH row is a transparent band, the bubble inside it is opaque, and rows are separated by gaps — and the collapsed process group's root carries only `data-chat-group-key`, never `data-chat-node-key`, so that block was never tinted at all. The preview is now one region painted inside the transcript scroll container: contiguous rows merge into a rounded box, a covered process group is covered whole, and because the boxes live in the transcript's own coordinates the region travels with its rows instead of drifting upward on a wheel turn. Regression tests cover both "injected context never splits an exchange" and the no-drift geometry; 27 host tests + 13 docs tests + the client assembly all pass.
+- **1.3.2**: adapted to and verified against DeepSeek Harness `0.2.2-rc.5`. Comparing rc.3 with rc.5 package by package showed that every host seam this plugin uses is unchanged, so this release carries no code change: the 25 `data-chat-*` / `data-turn-*` DOM attributes and the assistant action row of `dsh-client-ui-chat`, the node key formula `conversationContextKey` of `dsh-client-ui-conversation` (still `${kind.length}:${kind}${id}`) and its 32 slot ids, all 31 files of `dsh-session`, `dsh-token-meter`, the `ctx.webServer.register` route contract of `dsh-host-webserver` (only its `package.json` differs), and the `requireStep` validation plus the `system/message` turn/step check of `dsh-session-persistence-jsonl` are all byte-identical. The one behaviour change in rc.4 — web search now picks its provider per model route inside `dsh-web` — does not touch this plugin, and the only addition to the persistence worker's error codes between rc.3 and rc.5 is `CONTENT_REFUSED` (a DeepSeek refusal), which this plugin never classifies: a refused turn still renders as a host notice card and can still be sieved. Runtime behaviour is identical to 1.3.1.
+- **1.3.1**: fixes a string the plugin marketplace misreads. The client build stamp was written as four dot-separated numbers, `1.3.1.0` (exposed on `document.documentElement.dataset.dtsBuild` so a stale bundle is a one-line check), and the market's trust scanner read it as an IPv4 literal — which put a "uses literal IP 1.3.1.0 for network access" red line on this plugin's listing. It is now `1.3.1+b0`: same diagnostic, runtime behaviour identical to 1.3.0.
+- **1.3.0**: fixes a group of sieve-button problems. (1) Messages that rendered later — and notice cards that only appear mid-conversation, such as “this turn failed” — had no button at all: the refresh MutationObserver callback referenced two identifiers that had long been deleted, so it threw on the very first DOM change and nothing was ever refreshed after mount. Rows already present at mount got a button, everything rendered afterwards did not. The callback now uses a real predicate (it ignores the plugin's own dts- elements), so new messages, new cards and full transcript repaints all get their button. (2) The button covered the message text: it floated on the corner of the bubble, which lands on the words as soon as a message fills the row. It now has its own row directly under the bubble — the same approach DSH uses for its turn-tail action row: a reserved 22px row that only fades in on hover — so it occupies its own space and can never cover the text. (3) The sieve control on a notice card is no longer a permanent little icon: it became the same capsule as the one under a bubble (22px tall, rounded, hairline border, two-layer shadow) and is fully transparent and click-through until the card that owns it is hovered, then it fades in and disappears when the pointer leaves; it stays visible while armed or while a request is in flight. The button inside the assistant action row is untouched. (4) Fixed a stack of identical buttons on one message: a hot-reloaded client module left the previous instance's roots in the DOM, up to eight deep. Each control now carries an instance owner id and a new instance evicts leftovers it does not own. (5) Fixed the button vanishing exactly when the pointer reached it: its box sat entirely outside the bubble, across a margin that is not hit-testable, so row hover dropped first. The box now overlaps the bubble by 8px, so the hover never breaks and the click lands. (6) The assistant turn-tail action row sat only 4px above the next user message and looked like it was covering it; it now carries a 16px bottom margin (outer spacing only, the host box is unchanged). This release also reverts an experiment that added 44px of bottom padding to the transcript scroller: the last message needs no sieve button at all, and the spacing between the composer and the transcript should not change for it. Regression suite: 24 host + 13 docs + client assembly, all passing.
+- **1.2.0**: fixes a serious bug that could make an entire session unopenable. 1.1.0 and earlier appended the prune marker to the end of the log and stamped it with a fabricated `turn: 1 / step: 1`; format v4 requires every `system/message` row to carry the turn/step that is actually open, so a single removal made outside a turn (after a reply had finished, for example) left the chat failing to load with `SessionFormatError: system/message does not match an open turn and step`. Removal and undo are now queued: a marker is written only when that chat really starts its next step, using that step's own coordinates, so an illegal row can no longer be produced, while the transcript still hides content immediately. Also fixed: every marker of one multi-range removal shares the single open step; a failed write no longer leaves the transcript stuck hidden and reports the reason in the panel; undoing a removal that was never written simply cancels the queue (`cancelled: true`) instead of leaving a half-record. Adds `scripts/audit-session.mjs`, which audits any session log against the loader's rules row by row and, with `--fix`, backs the log up and truncates the trailing frames holding the offending rows — that is how an already-corrupted 1.1.0 session is recovered. The regression suite now validates the turn/step of every written row against the real log rules (24 tests).
+- **1.1.0**: adds a diagnostic for failed plugin updates. `scripts/check-release-age.mjs` reads the profile's dependencies, asks npm when each one was published, lists the packages held back by DSH's `minimumReleaseAge` supply-chain policy, and prints the exact lines to add under `minimumReleaseAgeExclude`; the readme gains the matching troubleshooting section. This plugin is a `link:` dependency in the profile, so pnpm never resolves it from the registry and it cannot trip that policy. Runtime behaviour is identical to 1.0.1.
+- **1.0.1**: docs and automation. Both readmes gained six badges under the title (CI, npm, License: MIT, DSH version, Node version, market listing); a GitHub Actions workflow (`.github/workflows/ci.yml`) runs `npm test` on Node 24 with no dependency install; the regression suite now asserts the badges and the workflow, so the docs and CI cannot silently fall behind. Runtime behaviour is identical to 1.0.0.
+- **1.0.0**: first stable release. The selection feedback now lives on the selected chat nodes themselves — an 18px rounded tint plus one contained soft shadow — so a node is its own boundary: the highlight can never spill outside the conversation column or cover the sidebars and the panel. Whole exchanges, single messages, your own prompts and in-turn notice cards all share the same highlight, and an armed notice card shows it in the same frame as the click. The old absolutely positioned veil (measured wrong, drifting away while scrolling, sometimes landing elsewhere in the window) is deleted along with all its positioning and measurement code, so the flicker caused by rebuilding it on every paint is gone too. Effects, mode switching and long-list performance follow the 0.7.5 design. Tests: 23 host + 10 docs + client assembly.
+- **0.7.5**: three visual problems fixed. (1) The in-chat selection highlight is now painted on the selected chat nodes themselves — an 18px rounded tint plus one contained soft shadow — instead of a separate absolutely positioned layer, which was measured wrong, drifted away from the selection while scrolling and spilled outside the conversation column. The node is its own boundary, so the highlight can never exceed the conversation or cover the sidebars, and whole exchanges, single messages, your own prompts and in-turn notice cards all share the same rounded styling. (2) An armed in-turn notice card now gets that same highlight, so it finally gives visible feedback (before, only its buttons changed). (3) Effects were rebuilt: the full-viewport scrim blur is gone, replaced by a single frosted panel layer (`blur(22px) saturate(180%)` plus a static specular highlight) that is visibly different from the off state; switching between “By exchange” and “By message” renders from cache with a one-shot `.22s` fade instead of flashing; every row gained `content-visibility:auto` and the O(n²) `items.indexOf` call was removed. The style-budget test now pins all of it: the highlight must be painted on the nodes with an 18px radius and a contained shadow, no absolutely positioned layer may return, the scrim must not blur again, effects on must frost the panel, the list animation must stay behind the effects switch, and list rendering must not go quadratic again.
+- **0.7.4**: the panel look was rebuilt for smoothness — the liquid-glass layers that kept the compositor busy are gone (a full-viewport scrim blur, a `blur(46px)` panel, two `blur(46px)` decorative blobs with a sheen layer, and three looping animations; while enabled they made every frame re-sample the backdrop and measurably dropped frames). The default is now the host-native DSW surface, a new **Effects** switch (off by default) adds blur to two large surfaces plus one-shot entrances, and the root attribute `data-dts-effects` force-disables every filter / animation / transition the plugin renders. The in-chat ✓ / ✕, scope pills and selection highlight now use host variables too, the two stored preferences merge into a single `dts-effects`, and a style-budget regression test now forbids looping animations and decorative blur layers and only allows `backdrop-filter` behind the effects switch.
+- **0.7.3**: adapted to and verified against DeepSeek Harness `0.2.2-rc.3` — the rc.2 and rc.3 `app.asar` archives were compared package by package, and every dependency of this plugin is byte-identical: `dsh-client-ui-chat` (chat node definitions, the `data-chat-node-key` DOM attributes, the hover-gated action row), `dsh-client-ui-conversation` (the node key formula and the slots), `dsh-session`, `dsh-session-persistence-jsonl` (the format v4 write validator), `dsh-token-meter`, `dsh-host-webserver` and `dsh-agent-loop`. The only slot rc.3 adds is `sidebar.session.action`; the `conversation.session.header.utilities` and `conversation.chat.assistant-actions` definitions this plugin uses are unchanged. Adds the `pins the chat node key mapping of DSH 0.2.2-rc.3` regression test (`contextKey` / `nodeKeysForEvent` are now exported and 12 mappings are pinned, including the premise that notice events are not surface events and therefore have no durable message id), and the documented engine floor moves to rc.3; no runtime behaviour change.
+- **0.7.2**: documentation only — restores the shorter **Liquid glass** bullet label in the appearance section (the redundant “(bright and translucent)” suffix is gone) so both readmes agree; no runtime change.
+- **0.7.1**: documentation only — an English readme (`README.en.md`), a localized About document per locale (`docs/DETAIL.md`, `docs/DETAIL.zh.md`) with a text-free preview illustration, so the plugin detail page no longer falls back to the Chinese readme in an English UI; the stale `step: 0` sample is corrected as well.
+- **0.7.0**: fixes a fatal bug — the sieve marker used to be written with `turn/step = 0` while the DSH format-v4 writer requires both to be positive, so since 0.2.0 every sieve failed at the very first step (`append_failed`) and nothing was ever removed; markers now use `turn >= 1` and `step = index + 1`. Also adds in-place sieving of in-turn notice cards (Stopped / This turn failed / Model request retried / Context compaction …) with **Restore notices**, reports write failures with the plugin's own message instead of leaking validator internals, and removes the repeated hidden-state request that every assistant row used to trigger.
+- **0.6.0**: every chat row can be sieved (a floating entry on the left of your own messages); new **Prompt / Reply** scopes; stopped and failed turns became removable; the black bar on the left of the selection shadow is gone; the liquid glass turned bright and translucent.
+- **0.5.1**: ✓ now confirms the removal and ✕ cancels; removed content disappears from the transcript (undoable).
+- **0.5.0**: in-place selection plus the liquid-glass panel and its motion switch.
+- **0.4.0**: the **Sieve** entry beside the conversation, search and the **About to remove** preview.
+
+## Development
+
+```bash
+git clone https://github.com/GuYou9799/dsh-turn-sieve.git
+cd dsh-turn-sieve
+npm test
+```
+
+Project layout:
+
+```text
+lib/index.js        Host plugin: HTTP routes (groups/prune/undo/lookup/hidden), grouping, surface replacement,
+                    hidden-range derivation, undo, agent tool
+lib/client.js       Web client: session header entry, in-place Sieve on assistant replies, your own messages and
+                    notice cards, ✓ confirmation, chat-node hiding, host-native panel, search and preview
+locale/*.json       Plugin metadata (title, description, detail document per locale)
+docs/               About-page detail documents and the preview illustration
+cordis.patch.yml    Bundle insertion patch
+test/*.mjs          Grouping, removal, undo, lookup, hidden state, docs and client-load tests
+```
+
+Install locally:
+
+```bash
+# Run inside DSH, or use "Install local bundle" in the GUI
+dsh plugin add /absolute/path/to/dsh-turn-sieve
+```
+
+## A note from the author
+
+The author is still a student and has little time to spend on visual polish, so the plugin inevitably carries rough edges and bugs. Thank you for the support.
+
+## Feedback
+
+Anything unreasonable in the plugin, or an idea worth collaborating on — email is the way to reach me. I reply to every message I see.
+
+Email: **microguyou@outlook.com**
 
 ## License
 
