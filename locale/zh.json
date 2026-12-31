@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "回合筛 (dsh-turn-sieve)",
-    "description": "Turn Sieve（回合筛）是适配 DeepSeek Harness 0.3.0-rc.4 的上下文清理插件：在对话里原位筛除整段问答、提问、回复、单条消息、工具输出，或已停止、失败等回合内提示卡片；✓ 确认，✕ 取消，全程不弹窗，一键撤销，支持搜索、token 估算与 turn_sieve Agent 工具。 Turn Sieve is a context-cleaning plugin for DeepSeek Harness 0.3.0-rc.4: sieve a whole exchange, a prompt, a reply, a single message, tool output or a notice card in place; confirm with ✓, cancel with ✕, no pop-up, one-click undo, plus search, token estimates and a turn_sieve agent tool.",
+    "description": "Turn Sieve（回合筛）是适配 DeepSeek Harness 0.4.0-rc.2 的上下文清理插件：在对话里原位筛除整段问答、提问、回复、单条消息、工具输出，或已停止、失败等回合内提示卡片；✓ 确认，✕ 取消，全程不弹窗，一键撤销，支持搜索、token 估算与 turn_sieve Agent 工具。 Turn Sieve is a context-cleaning plugin for DeepSeek Harness 0.4.0-rc.2: sieve a whole exchange, a prompt, a reply, a single message, tool output or a notice card in place; confirm with ✓, cancel with ✕, no pop-up, one-click undo, plus search, token estimates and a turn_sieve agent tool.",
     "detail": "docs/DETAIL.zh.md"
   }
 }

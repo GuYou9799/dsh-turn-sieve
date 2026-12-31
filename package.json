@@ -1,7 +1,7 @@
 {
   "name": "dsh-turn-sieve",
-  "version": "1.4.3",
-  "description": "Turn Sieve（回合筛）— 适配 DeepSeek Harness 0.3.0-rc.4 的上下文清理插件：原位筛除整段问答、提问、回复、单条消息、工具输出或回合提示卡片，✓ 确认、✕ 取消、一键撤销、支持搜索与 turn_sieve 工具。 Turn Sieve for DeepSeek Harness 0.3.0-rc.4: prune exchanges, prompts, replies, messages, tool output or notice cards in place — confirm, cancel, undo, search and an agent tool, with less context and no dialogs.",
+  "version": "1.4.4",
+  "description": "Turn Sieve（回合筛）— 适配 DeepSeek Harness 0.4.0-rc.2 的上下文清理插件：原位筛除整段问答、提问、回复、单条消息、工具输出或回合提示卡片，✓ 确认、✕ 取消、一键撤销、支持搜索与 turn_sieve 工具。 Turn Sieve for DeepSeek Harness 0.4.0-rc.2: prune exchanges, prompts, replies, messages, tool output or notice cards in place — confirm, cancel, undo, search and an agent tool, with less context and no dialogs.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -26,7 +26,7 @@
   },
   "engines": {
     "node": ">=24.9.0",
-    "dsh": ">=0.3.0-rc.4"
+    "dsh": ">=0.4.0-rc.2"
   },
   "dsh": {
     "bundle": {

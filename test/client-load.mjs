@@ -275,4 +275,12 @@ if (/STAR_KEY/.test(source)) throw new Error('the Star button still stores a gue
 if (!/const openRepo = \(\) => \{[\s\S]*?setNotice\(L\.starOpened\)/.test(source)) {
   throw new Error('the Star click no longer reports that the repository was opened');
 }
+// rc.2 numbers turns from 1. The panel must not add another 1 to a real turn.
+const turnNumber = loaded?.__test?.turnNumber;
+if (typeof turnNumber !== 'function') throw new Error('the display turn-number helper is not exposed');
+if (turnNumber(1) !== 1 || turnNumber(3) !== 3) throw new Error('rc.2 one-based turns must render unchanged');
+if (turnNumber(0) !== 1) throw new Error('legacy zero-based turns must still render as the first turn');
+if (!source.includes('displayTurn(item.turn)') || source.includes('item.turn + 1')) {
+  throw new Error('the row metadata still offsets rc.2 turn numbers');
+}
 console.log('client module loaded; registrations:', names.join(', '));

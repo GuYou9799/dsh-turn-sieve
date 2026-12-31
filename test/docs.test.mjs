@@ -41,7 +41,7 @@ test('every locale ships a title, the same bilingual description and a detail do
   assert.equal(locales.en.meta.description, locales.zh.meta.description, 'both market locales publish the same bilingual description');
   const description = locales.zh.meta.description;
   assert.match(description, /[\u4e00-\u9fff]/, 'market description has a Chinese body');
-  assert.match(description, /DeepSeek Harness 0\.3\.0-rc\.4/, 'market description names the verified host');
+  assert.match(description, /DeepSeek Harness 0\.4\.0-rc\.2/, 'market description names the verified host');
   assert.match(description, /Turn Sieve is a context-cleaning plugin/, 'market description continues in English after the Chinese');
   assert.ok(description.indexOf('Turn Sieve is') > description.indexOf('Agent 工具'), 'English market description follows the Chinese body');
 });
@@ -55,7 +55,7 @@ test('every published description is concise and bilingual, with no language lab
     assert.ok(!/(?:^|\n)\s*(?:#{1,6}\s*)?(?:\*\*)?(?:中文|English|简体中文|Chinese)(?:\*\*)?\s*(?:\n|$)/.test(description), 'no language heading or label');
     assert.ok(!/Chinese\s*\/\s*English|中文\s*\/\s*English|English\s*\/\s*Chinese/.test(description), 'no language-pair tag');
   }
-  assert.match(manifest.description, /DeepSeek Harness 0\.3\.0-rc\.4/, 'npm description names the verified host');
+  assert.match(manifest.description, /DeepSeek Harness 0\.4\.0-rc\.2/, 'npm description names the verified host');
   assert.ok(manifest.description.indexOf('Turn Sieve for DeepSeek Harness') > manifest.description.indexOf('turn_sieve 工具'), 'npm description continues in English after Chinese');
 });
 
@@ -146,7 +146,7 @@ test('the manifest packages the docs and both language READMEs', () => {
     assert.ok(exists(entry), `${entry} exists on disk`);
   }
   assert.equal(manifest.exports['./locale/*.json'], './locale/*.json');
-  assert.equal(manifest.engines.dsh, '>=0.3.0-rc.4', 'the engine floor follows the verified host');
+  assert.equal(manifest.engines.dsh, '>=0.4.0-rc.2', 'the engine floor follows the verified host');
   assert.equal(manifest.engines.node, '>=24.9.0');
   assert.ok(!manifest.dependencies && !manifest.peerDependencies, 'stays dependency-free');
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml', 'declares dsh.bundle (market requirement)');
@@ -167,11 +167,11 @@ test('the manifest version matches the newest changelog entry in both languages'
   assert.match(readme, new RegExp(`- \\*\\*${manifest.version.replaceAll('.', '\\.')}\\*\\*: adapted to DeepSeek Harness`), 'English changelog opens with this release');
 });
 
-test('README documents the verified DSH 0.3.0-rc.4 floor in both languages', () => {
-  assert.equal(readme.split('`0.3.0-rc.4`').length - 1, 4, 'both bodies name the floor and the verified host');
-  assert.ok(readme.includes('需要 DSH `>= 0.3.0-rc.4`，已在 `0.3.0-rc.4` 上验证'), 'Chinese compatibility statement');
-  assert.ok(readme.includes('Requires DSH `>= 0.3.0-rc.4`, verified on `0.3.0-rc.4`'), 'English compatibility statement');
-  assert.ok(readme.includes('![DSH 0.3.0-rc.4]'), 'DSH badge shows the verified version');
+test('README documents the verified DSH 0.4.0-rc.2 floor in both languages', () => {
+  assert.equal(readme.split('`0.4.0-rc.2`').length - 1, 4, 'both bodies name the floor and the verified host');
+  assert.ok(readme.includes('需要 DSH `>= 0.4.0-rc.2`，已在 `0.4.0-rc.2` 上验证'), 'Chinese compatibility statement');
+  assert.ok(readme.includes('Requires DSH `>= 0.4.0-rc.2`, verified on `0.4.0-rc.2`'), 'English compatibility statement');
+  assert.ok(readme.includes('![DSH 0.4.0-rc.2]'), 'DSH badge shows the verified version');
   assert.ok(!/!\[DSH 0\.2\.2-rc\.5\]/.test(readme), 'the badge no longer advertises the old host');
   assert.ok(/\*\*0\.7\.3\*\*/.test(readme), 'keeps the 0.7.3 historical changelog entry');
 });
@@ -237,7 +237,7 @@ test('the README carries CI, npm, download, GitHub, licence, host, market and co
 
   const expected = [
     /actions\/workflows\/ci\.yml\/badge\.svg/, /img\.shields\.io\/npm\/v\/dsh-turn-sieve/, /img\.shields\.io\/npm\/dm\/dsh-turn-sieve/, /img\.shields\.io\/npm\/dt\/dsh-turn-sieve/,
-    /img\.shields\.io\/github\/stars\/GuYou9799\/dsh-turn-sieve/, /img\.shields\.io\/github\/v\/release\/GuYou9799\/dsh-turn-sieve/, /License-MIT/, /badge\/DSH-0\.3\.0--rc\.4/,
+    /img\.shields\.io\/github\/stars\/GuYou9799\/dsh-turn-sieve/, /img\.shields\.io\/github\/v\/release\/GuYou9799\/dsh-turn-sieve/, /License-MIT/, /badge\/DSH-0\.4\.0--rc\.2/,
     /node-%E2%89%A524\.9\.0/, /dshmarket-listed/, /PRs-welcome/,
   ];
   for (const [file, text] of [[README, readmeZh], [README_EN, readmeEn]]) {

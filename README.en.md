@@ -7,7 +7,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/GuYou9799/dsh-turn-sieve.svg)](https://github.com/GuYou9799/dsh-turn-sieve)
 [![GitHub release](https://img.shields.io/github/v/release/GuYou9799/dsh-turn-sieve.svg)](https://github.com/GuYou9799/dsh-turn-sieve/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![DSH 0.3.0-rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.4-4c8dff.svg)
+![DSH 0.4.0-rc.2](https://img.shields.io/badge/DSH-0.4.0--rc.2-4c8dff.svg)
 ![Node >= 24.9.0](https://img.shields.io/badge/node-%E2%89%A524.9.0-339933.svg)
 [![dshmarket](https://img.shields.io/badge/dshmarket-listed-8b5cf6.svg)](https://dshmarket.com)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/GuYou9799/dsh-turn-sieve/issues)
@@ -181,7 +181,7 @@ Tool and interface share the same Host logic, so they behave identically, and re
 - The hidden set is derived per session and applied per browser tab; another tab needs a refresh to catch up.
 - Undo covers only the most recent removal and only lives in memory; earlier removals cannot be undone after a restart (already hidden content stays hidden).
 - Token counts come from `tokenMeter` estimates and are shown as approximate — use them to compare relative sizes.
-- Requires DSH `>= 0.3.0-rc.4`, verified on `0.3.0-rc.4` (Node.js `>= 24.9.0` for this plugin).
+- Requires DSH `>= 0.4.0-rc.2`, verified on `0.4.0-rc.2` (Node.js `>= 24.9.0` for this plugin).
 
 ## Troubleshooting: a release-age error while updating another plugin
 
@@ -226,6 +226,7 @@ node scripts/audit-session.mjs "<log path>" --fix
 
 ## Changelog
 
+- **1.4.4**: adapted to DeepSeek Harness `0.4.0-rc.2`. The plugin was loaded for real in an isolated rc.2 Host and its session UI was checked; a real rc.2 `Session` carried queued pruning through the next-step write, reload and one-click undo, with tool output, message roles and content preserved. Fixed the panel showing turn numbers one higher than the host; it now shows rc.2's one-based turn numbers directly. The engine floor moves to rc.2; other behaviour is unchanged.
 - **1.4.3**: adapted to DeepSeek Harness `0.3.0-rc.4`. The rc.4 session surface, `system/message` turn/step validation, queued prune and undo writes, token metering and web routes were checked, then exercised in an isolated rc.4 Host: the host booted, the client loaded, and all 6 session regressions passed. No change to the host calls was needed; runtime behaviour matches 1.4.2. This release raises the host engine floor to rc.4 and makes the README bilingual, with the English body directly after the Chinese, while keeping the GitHub About and market description concise in both languages.
 - **1.4.2**: the closing note is split into **A note from the author** and **Feedback** — the former states the author's situation, the latter carries the contact address and the invitation to collaborate. The npm page renders the README that ships inside the package, so this documentation change needs a release to reach it. Runtime behaviour is identical to 1.4.1.
 - **1.4.1**: two changes. (1) The **Effects** switch and everything behind it are gone — the frosted panel, the static highlight, the entrance animations and the `data-dts-effects` root attribute were all removed, so the panel has exactly one look: host-native surfaces that follow the light and dark themes. The retired preference keys (`dts-effects`, `dts-glass`, `dts-motion`) are cleared on first run, so no unreachable styling is left applied. (2) The panel header gains a **☆ 点个Star** button that opens the repository in a new tab. It never reports "Starred": GitHub exposes no unauthenticated way to ask whether a visitor starred a repository, so a local flag would dress a guess up as state — and the one thing this button must not do is claim something the user did not do.

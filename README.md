@@ -7,7 +7,7 @@
 [![GitHub stars](https://img.shields.io/github/stars/GuYou9799/dsh-turn-sieve.svg)](https://github.com/GuYou9799/dsh-turn-sieve)
 [![GitHub release](https://img.shields.io/github/v/release/GuYou9799/dsh-turn-sieve.svg)](https://github.com/GuYou9799/dsh-turn-sieve/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![DSH 0.3.0-rc.4](https://img.shields.io/badge/DSH-0.3.0--rc.4-4c8dff.svg)
+![DSH 0.4.0-rc.2](https://img.shields.io/badge/DSH-0.4.0--rc.2-4c8dff.svg)
 ![Node >= 24.9.0](https://img.shields.io/badge/node-%E2%89%A524.9.0-339933.svg)
 [![dshmarket](https://img.shields.io/badge/dshmarket-listed-8b5cf6.svg)](https://dshmarket.com)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/GuYou9799/dsh-turn-sieve/issues)
@@ -197,7 +197,7 @@ session.append('system/message', {
 - 隐藏状态按会话推导，多个浏览器标签页各自应用；另一个标签页需要刷新后才会同步隐藏效果。
 - 撤销只有最近一次，且只保存在内存里；重启后无法撤销更早的操作（已隐藏的内容仍会保持隐藏）。
 - token 数来自 `tokenMeter` 的估算，界面上显示为“约”，用于比较相对大小。
-- 需要 DSH `>= 0.3.0-rc.4`，已在 `0.3.0-rc.4` 上验证（本插件 Node.js `>= 24.9.0`）。
+- 需要 DSH `>= 0.4.0-rc.2`，已在 `0.4.0-rc.2` 上验证（本插件 Node.js `>= 24.9.0`）。
 
 ## 故障排查：更新其他插件时报 release-age 错误
 
@@ -242,6 +242,7 @@ node scripts/audit-session.mjs "<日志路径>" --fix
 
 ## 更新记录
 
+- **1.4.4**：适配 DeepSeek Harness `0.4.0-rc.2`。在隔离的 rc.2 Host 中实际加载插件并核对会话界面；用 rc.2 的真实 `Session` 验证了排队筛除、下一步写入、重载读回与一键撤销，恢复后工具输出、消息角色和内容都保留。修复面板把回合编号多显示 1 的问题，现在直接显示 rc.2 从一开始的回合号。引擎下限同步升至 rc.2，其余行为不变。
 - **1.4.3**：适配 DeepSeek Harness `0.3.0-rc.4`。核对了 rc.4 的会话 surface、`system/message` 的 turn/step 校验、排队筛除与撤销写入、token 计量和 Web 路由，并在隔离的 rc.4 Host 中实际启动、加载客户端与运行 6 项会话回归，全部通过；插件调用宿主的方式无需改动，行为与 1.4.2 一致。此版把宿主引擎下限更新到 rc.4，README 改为中文正文后直接接英文正文的双语版，并同步精简 GitHub About 与市场描述。
 - **1.4.2**：README 的收尾拆成「作者的话」与「反馈」两节——前者只讲作者的处境，后者只放联系方式与合作邀请。npm 页面展示的是打进包里的那份 README，所以这次的文档调整需要一次发布才能同步过去。运行时行为与 1.4.1 完全一致。
 - **1.4.1**：两处改动。① 移除面板标题栏的「特效」开关及其全部效果——磨砂玻璃、静态高光、入场动画与根属性 `data-dts-effects` 一并删除，面板从此只有一种外观：宿主原生表面，浅色深色自动跟随。旧的偏好键（`dts-effects`、`dts-glass`、`dts-motion`）会在首次运行时清掉，不会留下无人能关掉的样式。② 标题栏新增「☆ 点个Star」按钮，点击在新标签页打开仓库。它永远不会显示「已Star」：GitHub 没有免登录的接口能判断某个访客是否点过 Star，本地记个标记只是把猜测当成事实，而这个按钮最不该做的事就是替用户宣称他做过什么。
